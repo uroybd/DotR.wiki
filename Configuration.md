@@ -35,17 +35,81 @@ Controls whether DotR displays a banner when running commands. Set to `true` or 
 
 ### Variables
 
-Variables allow you to define custom values that can be used across your configuration. Environment variables like `HOME` are automatically available.
+Variables allow you to define custom values that can be used in your templated dotfiles. DotR supports three types of variables with different precedence levels:
+
+1. **Environment variables** - Automatically available (lowest precedence)
+2. **Config variables** - Defined in `config.toml` (middle precedence)
+3. **User variables** - Defined in `.uservariables.toml` (highest precedence)
+
+#### Config Variables (`config.toml`)
+
+Variables in `config.toml` are tracked in version control and shared across machines:
 
 ```toml
 [variables]
 EDITOR = "vim"
 SHELL = "/bin/zsh"
-USER_EMAIL = "user@example.com"
-PATH = "/usr/local/bin:/usr/bin:/bin"
+TERMINAL = "alacritty"
 ```
 
-**Note:** Variables defined in `config.toml` take precedence over environment variables.
+#### User Variables (`.uservariables.toml`)
+
+User variables are machine-specific and automatically gitignored. Use them for sensitive data or local overrides:
+
+**.uservariables.toml:**
+```toml
+# Machine-specific or sensitive variables
+SECRET_KEY = "my-secret-key"
+API_TOKEN = "token-12345"
+DATABASE_PASSWORD = "password123"
+
+# Override config variables for this machine
+EDITOR = "nvim"  # Overrides config.toml value
+```
+
+**Key Features:**
+- Automatically created in `.gitignore` during `dotr init`
+- Overrides variables from `config.toml` and environment
+- Perfect for secrets, API keys, and machine-specific settings
+- Not saved to `config.toml` when you modify configuration
+
+#### Complex Variables
+
+Both config and user variables support arrays and nested tables:
+
+```toml
+[variables]
+# Simple values
+EDITOR = "nvim"
+TERMINAL = "alacritty"
+
+# Arrays
+favorite_langs = ["Rust", "Python", "JavaScript"]
+git_aliases = ["co", "st", "br"]
+
+# Nested tables
+[variables.git]
+name = "John Doe"
+email = "john@example.com"
+signingkey = "ABC123"
+
+[variables.paths]
+home = "~"
+config = "~/.config"
+local = "~/.local"
+```
+
+#### Variable Precedence
+
+When the same variable is defined in multiple places:
+
+```
+User Variables (.uservariables.toml)  [Highest]
+    ↓
+Config Variables (config.toml)
+    ↓
+Environment Variables                [Lowest]
+```
 
 ### Packages
 
@@ -143,12 +207,28 @@ dest = "~/.config/alacritty"
 
 ## Working with Configuration
 
-### Viewing Configuration
+### Viewing Variables
 
-To see all available variables (including environment variables):
+To see all available variables (including environment variables and complex structures):
 
 ```bash
 dotr print-vars
+```
+
+This displays all variables with proper formatting for nested structures:
+
+```
+User Variables:
+  EDITOR = vim
+  HOME = /Users/username
+  git =
+    name = John Doe
+    email = john@example.com
+  favorite_langs = [
+    - Rust
+    - Python
+    - JavaScript
+  ]
 ```
 
 ### Manual Configuration Editing
@@ -192,11 +272,12 @@ When you initialize a DotR repository, the following structure is created:
 
 ## Best Practices
 
-1. **Use variables** for paths that differ between machines (like custom binary locations)
-2. **Set up dependencies** for related configurations (shell configs, editor plugins)
-3. **Keep sensitive data** in `.uservariables.toml` (automatically gitignored)
-4. **Use descriptive names** when manually creating packages
-5. **Version control** your `config.toml` but not `.uservariables.toml`
+1. **Use config variables** for settings shared across machines (themes, default editors)
+2. **Use user variables** for machine-specific or sensitive data (API keys, local paths)
+3. **Set up dependencies** for related configurations (shell configs, editor plugins)
+4. **Never commit** `.uservariables.toml` to version control
+5. **Use descriptive names** when manually creating packages
+6. **Document user variables** in your README so you know what to set up on new machines
 
 ## Backup Files
 

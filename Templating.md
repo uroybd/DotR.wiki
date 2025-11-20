@@ -1,0 +1,147 @@
+# Templating
+
+DotR supports templating using the [Tera](https://keats.github.io/tera/) template engine, allowing you to create dynamic configuration files that adapt to different environments using variables.
+
+## Overview
+
+When you deploy dotfiles, DotR automatically detects template syntax and processes files through the Tera template engine. Templates have access to all variables from:
+
+- Environment variables (e.g., `HOME`, `USER`)
+- Config variables from `config.toml`
+- User variables from `.uservariables.toml` (highest precedence)
+
+## Template Syntax
+
+DotR detects Tera template syntax automatically:
+
+- `{{ variable }}` - Variable expressions
+- `{% statement %}` - Control structures (if, for, etc.)
+- `{# comment #}` - Comments
+- `{{- variable -}}` - Expressions with whitespace control
+- `{%- statement -%}` - Statements with whitespace control
+
+## Basic Example
+
+**config.toml:**
+```toml
+[variables]
+EDITOR = "nvim"
+TERMINAL = "alacritty"
+```
+
+**dotfiles/f_bashrc:**
+```bash
+# Bash configuration
+export EDITOR="{{ EDITOR }}"
+export TERMINAL="{{ TERMINAL }}"
+export PATH="$HOME/.local/bin:$PATH"
+
+# Using environment variables
+# User: {{ USER }}
+# Home: {{ HOME }}
+```
+
+**Deployed result:**
+```bash
+# Bash configuration
+export EDITOR="nvim"
+export TERMINAL="alacritty"
+export PATH="$HOME/.local/bin:$PATH"
+
+# Using environment variables
+# User: john
+# Home: /home/john
+```
+
+## Complex Variables
+
+Use nested structures and arrays in templates:
+
+**config.toml:**
+```toml
+[variables.git]
+name = "John Doe"
+email = "john@example.com"
+
+[variables]
+editors = ["vim", "nvim", "emacs"]
+```
+
+**Template:**
+```bash
+# Git configuration
+git config --global user.name "{{ git.name }}"
+git config --global user.email "{{ git.email }}"
+
+# Available editors: {% for editor in editors %}{{ editor }} {% endfor %}
+```
+
+## Control Structures
+
+**Conditionals:**
+```bash
+{% if EDITOR == "nvim" %}
+alias vim=nvim
+{% elif EDITOR == "vim" %}
+export VIMINIT="source ~/.vimrc"
+{% endif %}
+```
+
+**Loops:**
+```toml
+[variables]
+git_aliases = ["co", "br", "st"]
+```
+
+```bash
+{% for alias in git_aliases %}
+alias g{{ alias }}="git {{ alias }}"
+{% endfor %}
+```
+
+## How Templating Works
+
+1. **Detection**: DotR scans your dotfiles for Tera syntax when deploying
+2. **Variable Loading**: Merges environment variables, config variables, and user variables (with precedence)
+3. **Automatic Processing**: Templated files are automatically compiled during deployment
+4. **Skip Backup**: Templated packages are not backed up during `dotr update` since they're dynamically generated
+
+## Using User Variables in Templates
+
+User variables are perfect for machine-specific or sensitive values:
+
+**.uservariables.toml:**
+```toml
+SECRET_KEY = "prod-secret-key"
+API_ENDPOINT = "https://api.production.com"
+
+[github]
+token = "ghp_xxxxxxxxxxxxx"
+username = "myusername"
+```
+
+**Template:**
+```bash
+# API Configuration
+export API_KEY="{{ SECRET_KEY }}"
+export API_URL="{{ API_ENDPOINT }}"
+
+# GitHub
+export GITHUB_TOKEN="{{ github.token }}"
+export GITHUB_USER="{{ github.username }}"
+```
+
+This keeps sensitive data out of your version-controlled `config.toml`.
+
+## Best Practices
+
+- Use templates for configuration files that change between machines
+- Store sensitive data (API keys, passwords) in `.uservariables.toml`
+- Use config variables for shared settings across machines
+- Use user variables to override config values for specific machines
+- Test templates after changes with `dotr deploy`
+- Use comments to document template logic
+
+## Further Reading
+
+For complete Tera syntax and features, see the [Tera documentation](https://keats.github.io/tera/docs/).
