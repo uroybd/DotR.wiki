@@ -12,6 +12,7 @@ Welcome to the DotR wiki! DotR is a dotfiles manager written in Rust that helps 
 
 - [Installation Guide](#installation)
 - [Usage Guide](#usage)
+- [Configuration](Configuration)
 - [Project Repository](https://github.com/uroybd/DotR)
 
 ## Installation
