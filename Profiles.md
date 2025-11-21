@@ -49,6 +49,10 @@ dotr deploy --profile home
 
 # Deploy without a profile (deploys all non-skipped packages)
 dotr deploy
+
+# Set default profile via environment variable
+export DOTR_PROFILE=work
+dotr deploy  # Uses work profile by default
 ```
 
 ### Importing with a Profile
@@ -56,6 +60,10 @@ dotr deploy
 ```bash
 # Import a file associated with a specific profile
 dotr import ~/.ssh/config --profile work
+
+# With DOTR_PROFILE environment variable
+export DOTR_PROFILE=work
+dotr import ~/.ssh/config  # Uses work profile
 ```
 
 ### Updating with a Profile
@@ -70,6 +78,43 @@ dotr update --profile work
 ```bash
 # See all variables with a profile applied
 dotr print-vars --profile work
+
+# With DOTR_PROFILE environment variable
+export DOTR_PROFILE=work
+dotr print-vars  # Shows variables for work profile
+```
+
+## Environment Variable
+
+You can set the `DOTR_PROFILE` environment variable to specify a default profile for all commands:
+
+```bash
+# Set in your shell configuration
+export DOTR_PROFILE=work
+
+# All commands now use the work profile by default
+dotr deploy
+dotr update
+dotr import ~/.config/newfile
+dotr print-vars
+
+# Override with --profile flag
+dotr deploy --profile home  # Uses home instead of work
+```
+
+This is useful when:
+- You primarily use one profile on a machine
+- You want to avoid typing `--profile` repeatedly
+- You're scripting deployments and want consistency
+
+**Shell Configuration Example:**
+```bash
+# In ~/.bashrc or ~/.zshrc
+if [[ "$HOSTNAME" == *"work"* ]]; then
+    export DOTR_PROFILE=work
+elif [[ "$HOSTNAME" == *"home"* ]]; then
+    export DOTR_PROFILE=home
+fi
 ```
 
 ## Profile Dependencies
@@ -414,6 +459,7 @@ Even with `--profile work`, this email will be used instead.
 8. **Use profiles with actions**: Different actions for different environments
 9. **Combine with .uservariables.toml**: Machine-specific overrides still work
 10. **Keep base config minimal**: Put environment-specific stuff in profiles
+11. **Use DOTR_PROFILE environment variable**: Set a default profile per machine to avoid repetitive `--profile` flags
 
 ## Workflow Examples
 
@@ -427,8 +473,12 @@ cd ~/dotfiles
 # Initialize
 dotr init
 
+# Set default profile for this machine
+echo 'export DOTR_PROFILE=work' >> ~/.bashrc
+source ~/.bashrc
+
 # Deploy work profile
-dotr deploy --profile work
+dotr deploy  # Uses work profile from DOTR_PROFILE
 ```
 
 ### Switching Between Environments
@@ -518,8 +568,23 @@ export HOME_SPECIFIC_VAR="value"
 
 ### Dynamic Profile Selection
 
-Create a wrapper script:
+Create a wrapper script or use environment variable:
 
+**Using DOTR_PROFILE:**
+```bash
+# In ~/.bashrc or ~/.zshrc
+if [[ "$HOSTNAME" == *"work"* ]]; then
+    export DOTR_PROFILE=work
+elif [[ "$HOSTNAME" == *"home"* ]]; then
+    export DOTR_PROFILE=home
+else
+    export DOTR_PROFILE=server
+fi
+
+# Now just run: dotr deploy
+```
+
+**Using a wrapper script:**
 ```bash
 #!/bin/bash
 # deploy.sh

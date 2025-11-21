@@ -80,6 +80,10 @@ dotr deploy -p f_bashrc d_nvim
 
 # Deploy with a profile
 dotr deploy --profile work
+
+# Or set a default profile via environment variable
+export DOTR_PROFILE=work
+dotr deploy
 ```
 
 ## Features & Roadmap
