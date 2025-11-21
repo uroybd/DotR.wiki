@@ -9,6 +9,7 @@ When you deploy dotfiles, DotR automatically detects template syntax and process
 - Environment variables (e.g., `HOME`, `USER`)
 - Config variables from `config.toml`
 - Package variables from the package's `[packages.name.variables]` section
+- Profile variables from the active profile's `[profiles.name.variables]` section
 - User variables from `.uservariables.toml` (highest precedence)
 
 ## Template Syntax
@@ -167,12 +168,57 @@ vim.cmd('colorscheme {{ THEME }}')
 
 Each package gets its own values when deployed!
 
+## Using Profile Variables in Templates
+
+Profile variables change based on which profile is active, perfect for environment-specific configurations:
+
+**config.toml:**
+```toml
+[profiles.work]
+dependencies = ["git"]
+
+[profiles.work.variables]
+GIT_EMAIL = "work@company.com"
+GIT_NAME = "John Doe (Work)"
+SSH_KEY = "~/.ssh/id_rsa_work"
+
+[profiles.home]
+dependencies = ["git"]
+
+[profiles.home.variables]
+GIT_EMAIL = "personal@email.com"
+GIT_NAME = "John Doe"
+SSH_KEY = "~/.ssh/id_rsa_personal"
+```
+
+**Template (dotfiles/git/config):**
+```ini
+[user]
+    name = {{ GIT_NAME }}
+    email = {{ GIT_EMAIL }}
+
+[core]
+    sshCommand = ssh -i {{ SSH_KEY }}
+```
+
+Deploy with different profiles:
+```bash
+# Deploy with work profile
+dotr deploy --profile work
+
+# Deploy with home profile
+dotr deploy --profile home
+```
+
+The same template produces different outputs based on the active profile!
+
 ## Best Practices
 
 - Use templates for configuration files that change between machines
 - Store sensitive data (API keys, passwords) in `.uservariables.toml`
 - Use config variables for shared settings across machines
 - Use package variables for package-specific settings
+- Use profile variables for environment-specific settings (work vs home)
 - Use user variables to override config or package values for specific machines
 - Test templates after changes with `dotr deploy`
 - Use comments to document template logic

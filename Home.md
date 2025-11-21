@@ -15,6 +15,7 @@ Welcome to the DotR wiki! DotR is a dotfiles manager written in Rust that helps 
 - [Configuration](Configuration)
 - [Templating](Templating)
 - [Actions](Actions)
+- [Profiles](Profiles)
 - [Project Repository](https://github.com/uroybd/DotR)
 
 ## Installation
@@ -76,6 +77,9 @@ dotr print-vars
 
 # Deploy specific packages
 dotr deploy -p f_bashrc d_nvim
+
+# Deploy with a profile
+dotr deploy --profile work
 ```
 
 ## Features & Roadmap
@@ -85,8 +89,9 @@ dotr deploy -p f_bashrc d_nvim
 - [x] Update configs
 - [x] Templating and variables
 - [x] Actions (pre/post hooks)
+- [x] Profiles (environment-specific configurations)
 - [ ] Symlinking config
 
 ## About
 
-DotR (version 0.11.0) is a dotfiles manager that is "as dear as a daughter" - making configuration management simple and reliable.
+DotR (version 0.12.0) is a dotfiles manager that is "as dear as a daughter" - making configuration management simple and reliable.

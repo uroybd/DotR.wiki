@@ -35,12 +35,13 @@ Controls whether DotR displays a banner when running commands. Set to `true` or 
 
 ### Variables
 
-Variables allow you to define custom values that can be used in your templated dotfiles. DotR supports four types of variables with different precedence levels:
+Variables allow you to define custom values that can be used in your templated dotfiles. DotR supports five types of variables with different precedence levels:
 
 1. **Environment variables** - Automatically available (lowest precedence)
 2. **Config variables** - Defined in `config.toml` (low precedence)
-3. **Package variables** - Defined per package in `config.toml` (middle precedence)
-4. **User variables** - Defined in `.uservariables.toml` (highest precedence)
+3. **Package variables** - Defined per package in `config.toml` (middle-low precedence)
+4. **Profile variables** - Defined per profile in `config.toml` (middle-high precedence)
+5. **User variables** - Defined in `.uservariables.toml` (highest precedence)
 
 #### Config Variables (`config.toml`)
 
@@ -138,6 +139,8 @@ When the same variable is defined in multiple places:
 ```
 User Variables (.uservariables.toml)  [Highest]
     ↓
+Profile Variables (config.toml)
+    ↓
 Package Variables (config.toml)
     ↓
 Config Variables (config.toml)
@@ -155,12 +158,16 @@ Packages represent individual dotfiles or directories. Each package has a unique
 [packages.package_name]
 src = "dotfiles/package_name"    # Path in repository
 dest = "~/path/to/destination"    # Deployment destination
+skip = false                      # Optional: skip unless in profile or explicit
 dependencies = ["other_package"]  # Optional dependencies
 pre_actions = ["command1"]        # Optional pre-deployment actions
 post_actions = ["command2"]       # Optional post-deployment actions
 
 [packages.package_name.variables] # Optional package-specific variables
 VAR_NAME = "value"
+
+[packages.package_name.targets]   # Optional profile-specific destinations
+profile_name = "~/alt/path"
 ```
 
 #### Package Naming Convention
@@ -181,10 +188,12 @@ Special characters (`.`, `-`) are replaced with underscores (`_`).
 
 - **`src`** (required): Relative path in your dotfiles repository where the configuration is stored
 - **`dest`** (required): Absolute or tilde-expanded path where the configuration should be deployed
+- **`skip`** (optional): If `true`, package is only deployed when explicitly specified or via profile dependencies (default: `false`)
 - **`dependencies`** (optional): Array of package names that this package depends on
 - **`pre_actions`** (optional): Array of shell commands to run before deploying the package
 - **`post_actions`** (optional): Array of shell commands to run after deploying the package
 - **`variables`** (optional): Table of package-specific variables
+- **`targets`** (optional): Table mapping profile names to alternative deployment destinations
 
 #### Dependencies
 
@@ -196,6 +205,32 @@ src = "dotfiles/f_bashrc"
 dest = "~/.bashrc"
 dependencies = ["f_bash_aliases", "f_bash_functions"]
 ```
+
+### Profiles
+
+Profiles enable environment-specific configurations, allowing you to have different settings for work, home, servers, or any other environment.
+
+```toml
+[profiles.work]
+dependencies = ["f_bashrc", "d_nvim", "f_gitconfig"]
+
+[profiles.work.variables]
+GIT_EMAIL = "work@company.com"
+THEME = "professional"
+
+[profiles.home]
+dependencies = ["f_bashrc", "d_nvim", "d_gaming"]
+
+[profiles.home.variables]
+GIT_EMAIL = "personal@email.com"
+THEME = "colorful"
+```
+
+**Profile Properties:**
+- **`dependencies`**: Array of package names to deploy when using this profile
+- **`variables`**: Profile-specific variables that override package and config variables
+
+See the [Profiles](Profiles) page for detailed documentation.
 
 ## Example Configuration
 
@@ -331,12 +366,14 @@ When you initialize a DotR repository, the following structure is created:
 
 1. **Use config variables** for settings shared across machines (themes, default editors)
 2. **Use package variables** for package-specific settings (plugin managers, themes per app)
-3. **Use user variables** for machine-specific or sensitive data (API keys, local paths)
-4. **Set up dependencies** for related configurations (shell configs, editor plugins)
-5. **Use actions** for post-deployment setup (installing plugins, reloading services)
-6. **Never commit** `.uservariables.toml` to version control
-7. **Use descriptive names** when manually creating packages
-8. **Document user variables** in your README so you know what to set up on new machines
+3. **Use profile variables** for environment-specific settings (work vs home emails, paths)
+4. **Use user variables** for machine-specific or sensitive data (API keys, local paths)
+5. **Set up dependencies** for related configurations (shell configs, editor plugins)
+6. **Use actions** for post-deployment setup (installing plugins, reloading services)
+7. **Use profiles** to organize configurations for different environments
+8. **Never commit** `.uservariables.toml` to version control
+9. **Use descriptive names** when manually creating packages
+10. **Document user variables** in your README so you know what to set up on new machines
 
 ## Backup Files
 

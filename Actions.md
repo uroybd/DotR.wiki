@@ -71,7 +71,7 @@ post_actions = [
 
 ## Variable Interpolation
 
-Actions support Tera template syntax for variable interpolation. All variables are available: environment, config, package, and user variables.
+Actions support Tera template syntax for variable interpolation. All variables are available: environment, config, package, profile, and user variables.
 
 ### Basic Variable Usage
 
