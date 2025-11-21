@@ -35,11 +35,12 @@ Controls whether DotR displays a banner when running commands. Set to `true` or 
 
 ### Variables
 
-Variables allow you to define custom values that can be used in your templated dotfiles. DotR supports three types of variables with different precedence levels:
+Variables allow you to define custom values that can be used in your templated dotfiles. DotR supports four types of variables with different precedence levels:
 
 1. **Environment variables** - Automatically available (lowest precedence)
-2. **Config variables** - Defined in `config.toml` (middle precedence)
-3. **User variables** - Defined in `.uservariables.toml` (highest precedence)
+2. **Config variables** - Defined in `config.toml` (low precedence)
+3. **Package variables** - Defined per package in `config.toml` (middle precedence)
+4. **User variables** - Defined in `.uservariables.toml` (highest precedence)
 
 #### Config Variables (`config.toml`)
 
@@ -99,12 +100,45 @@ config = "~/.config"
 local = "~/.local"
 ```
 
+#### Package Variables
+
+Package variables are specific to individual packages and override config variables but not user variables:
+
+```toml
+[packages.nvim]
+src = "dotfiles/nvim"
+dest = "~/.config/nvim/"
+
+[packages.nvim.variables]
+PLUGIN_MANAGER = "lazy.nvim"
+THEME = "tokyonight"
+
+[packages.nvim.variables.lsp]
+enabled = true
+servers = ["rust-analyzer", "pyright", "tsserver"]
+```
+
+**Key Features:**
+- Scoped to a specific package only
+- Override config variables for that package
+- Support nested tables and arrays like config variables
+- Perfect for package-specific configuration
+- Available in templates and actions for that package
+
+**Use Cases:**
+- Different themes for different applications
+- Package-specific paths or settings
+- Feature flags per package
+- Tool-specific configuration that varies by package
+
 #### Variable Precedence
 
 When the same variable is defined in multiple places:
 
 ```
 User Variables (.uservariables.toml)  [Highest]
+    ↓
+Package Variables (config.toml)
     ↓
 Config Variables (config.toml)
     ↓
@@ -122,6 +156,11 @@ Packages represent individual dotfiles or directories. Each package has a unique
 src = "dotfiles/package_name"    # Path in repository
 dest = "~/path/to/destination"    # Deployment destination
 dependencies = ["other_package"]  # Optional dependencies
+pre_actions = ["command1"]        # Optional pre-deployment actions
+post_actions = ["command2"]       # Optional post-deployment actions
+
+[packages.package_name.variables] # Optional package-specific variables
+VAR_NAME = "value"
 ```
 
 #### Package Naming Convention
@@ -143,6 +182,9 @@ Special characters (`.`, `-`) are replaced with underscores (`_`).
 - **`src`** (required): Relative path in your dotfiles repository where the configuration is stored
 - **`dest`** (required): Absolute or tilde-expanded path where the configuration should be deployed
 - **`dependencies`** (optional): Array of package names that this package depends on
+- **`pre_actions`** (optional): Array of shell commands to run before deploying the package
+- **`post_actions`** (optional): Array of shell commands to run after deploying the package
+- **`variables`** (optional): Table of package-specific variables
 
 #### Dependencies
 
@@ -199,10 +241,25 @@ dest = "~/.gitconfig"
 [packages.d_tmux]
 src = "dotfiles/d_tmux"
 dest = "~/.config/tmux"
+post_actions = ["tmux source-file ~/.config/tmux/tmux.conf"]
 
 [packages.d_alacritty]
 src = "dotfiles/d_alacritty"
 dest = "~/.config/alacritty"
+
+# Neovim with package variables
+[packages.d_nvim]
+src = "dotfiles/d_nvim"
+dest = "~/.config/nvim"
+dependencies = ["f_vimrc"]
+post_actions = [
+    "echo 'Installing {{ PLUGIN_MANAGER }}...'",
+    "nvim --headless +PluginInstall +qall"
+]
+
+[packages.d_nvim.variables]
+PLUGIN_MANAGER = "lazy.nvim"
+THEME = "tokyonight"
 ```
 
 ## Working with Configuration
@@ -273,11 +330,13 @@ When you initialize a DotR repository, the following structure is created:
 ## Best Practices
 
 1. **Use config variables** for settings shared across machines (themes, default editors)
-2. **Use user variables** for machine-specific or sensitive data (API keys, local paths)
-3. **Set up dependencies** for related configurations (shell configs, editor plugins)
-4. **Never commit** `.uservariables.toml` to version control
-5. **Use descriptive names** when manually creating packages
-6. **Document user variables** in your README so you know what to set up on new machines
+2. **Use package variables** for package-specific settings (plugin managers, themes per app)
+3. **Use user variables** for machine-specific or sensitive data (API keys, local paths)
+4. **Set up dependencies** for related configurations (shell configs, editor plugins)
+5. **Use actions** for post-deployment setup (installing plugins, reloading services)
+6. **Never commit** `.uservariables.toml` to version control
+7. **Use descriptive names** when manually creating packages
+8. **Document user variables** in your README so you know what to set up on new machines
 
 ## Backup Files
 

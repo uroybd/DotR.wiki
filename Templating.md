@@ -8,6 +8,7 @@ When you deploy dotfiles, DotR automatically detects template syntax and process
 
 - Environment variables (e.g., `HOME`, `USER`)
 - Config variables from `config.toml`
+- Package variables from the package's `[packages.name.variables]` section
 - User variables from `.uservariables.toml` (highest precedence)
 
 ## Template Syntax
@@ -133,12 +134,46 @@ export GITHUB_USER="{{ github.username }}"
 
 This keeps sensitive data out of your version-controlled `config.toml`.
 
+## Using Package Variables in Templates
+
+Package variables allow different packages to use the same template pattern with different values:
+
+**config.toml:**
+```toml
+[packages.nvim]
+src = "dotfiles/nvim"
+dest = "~/.config/nvim/"
+
+[packages.nvim.variables]
+PLUGIN_MANAGER = "lazy.nvim"
+THEME = "tokyonight"
+
+[packages.vim]
+src = "dotfiles/vim"
+dest = "~/.vim/"
+
+[packages.vim.variables]
+PLUGIN_MANAGER = "vim-plug"
+THEME = "gruvbox"
+```
+
+**Template (dotfiles/nvim/init.lua):**
+```lua
+-- Plugin manager: {{ PLUGIN_MANAGER }}
+-- Theme: {{ THEME }}
+
+vim.cmd('colorscheme {{ THEME }}')
+```
+
+Each package gets its own values when deployed!
+
 ## Best Practices
 
 - Use templates for configuration files that change between machines
 - Store sensitive data (API keys, passwords) in `.uservariables.toml`
 - Use config variables for shared settings across machines
-- Use user variables to override config values for specific machines
+- Use package variables for package-specific settings
+- Use user variables to override config or package values for specific machines
 - Test templates after changes with `dotr deploy`
 - Use comments to document template logic
 
