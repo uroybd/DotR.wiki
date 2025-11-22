@@ -380,6 +380,11 @@ When you initialize a DotR repository, the following structure is created:
 When deploying dotfiles, DotR automatically creates backups with the `.dotrbak` extension:
 
 - Files: `~/.bashrc` → `~/.bashrc.dotrbak`
-- Directories: `~/.config/nvim/` → `~/.config/nvim.dotrbak/`
+- Directories (granular): Individual files within directories get `.dotrbak` extensions (e.g., `init.lua.dotrbak`)
+
+**Granular Changes (v0.13.0+):**
+- Only files with actual content changes are deployed and backed up
+- Unchanged files are skipped, making deployments faster and avoiding unnecessary backup clutter
+- Use the `diff` command to preview exactly what will change before deploying
 
 This ensures you can always restore your previous configuration if needed.
