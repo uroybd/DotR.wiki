@@ -9,6 +9,9 @@ The `config.toml` file has three main sections:
 ```toml
 banner = true
 
+[prompts]
+GIT_EMAIL = "Enter your git email address"
+
 [variables]
 EDITOR = "vim"
 SHELL = "/bin/zsh"
@@ -32,6 +35,30 @@ banner = true
 ```
 
 Controls whether DotR displays a banner when running commands. Set to `true` or `false`.
+
+### Prompts
+
+```toml
+[prompts]
+GIT_EMAIL = "Enter your git email address"
+GIT_NAME = "Enter your full name"
+API_KEY = "Enter your API key"
+```
+
+Prompts allow you to interactively collect values during deployment, update, or diff operations. They are especially useful for:
+
+- **Sensitive data** - API keys, tokens, passwords
+- **Machine-specific values** - Email addresses, paths, usernames
+- **Environment-specific credentials** - Different values for work vs home
+
+**Key Features:**
+- Prompts are displayed when the variable is not found in `.uservariables.toml`
+- User input is automatically saved to `.uservariables.toml` (gitignored)
+- Values are reused on subsequent runs - no re-prompting
+- Available at three levels: config-level, package-level, and profile-level
+- Only prompts relevant to the current deployment are shown
+
+See the [Prompts](#prompts-1) section below for detailed usage.
 
 ### Variables
 
@@ -193,6 +220,7 @@ Special characters (`.`, `-`) are replaced with underscores (`_`).
 - **`pre_actions`** (optional): Array of shell commands to run before deploying the package
 - **`post_actions`** (optional): Array of shell commands to run after deploying the package
 - **`variables`** (optional): Table of package-specific variables
+- **`prompts`** (optional): Table of package-specific interactive prompts
 - **`targets`** (optional): Table mapping profile names to alternative deployment destinations
 
 #### Dependencies
@@ -229,8 +257,187 @@ THEME = "colorful"
 **Profile Properties:**
 - **`dependencies`**: Array of package names to deploy when using this profile
 - **`variables`**: Profile-specific variables that override package and config variables
+- **`prompts`**: Profile-specific interactive prompts for environment-specific values
 
 See the [Profiles](Profiles) page for detailed documentation.
+
+## Prompts
+
+Prompts allow you to interactively collect sensitive or machine-specific values during deployment. DotR supports prompts at three levels: config, package, and profile.
+
+### How Prompts Work
+
+1. **First Run**: When you run `deploy`, `update`, or `diff`, DotR checks for missing variables
+2. **Interactive Input**: For any variable not in `.uservariables.toml`, you'll see a prompt:
+   ```
+   Enter your AWS Access Key ID
+   >>> 
+   ```
+3. **Automatic Save**: Your input is saved to `.uservariables.toml` (automatically gitignored)
+4. **Reuse Values**: On subsequent runs, saved values are reused - no re-prompting needed
+5. **Smart Hierarchy**: Only prompts relevant to the current deployment are shown
+
+### Config-Level Prompts
+
+Global prompts for values used across multiple packages:
+
+```toml
+[prompts]
+GIT_EMAIL = "Enter your git email address"
+GIT_NAME = "Enter your full name"
+EDITOR = "Enter your preferred editor (vim/nvim/emacs)"
+```
+
+These prompts apply to all packages and profiles.
+
+### Package-Level Prompts
+
+Package-specific prompts for sensitive configuration:
+
+```toml
+[packages.aws_cli]
+src = "dotfiles/aws"
+dest = "~/.aws/"
+
+[packages.aws_cli.prompts]
+AWS_ACCESS_KEY_ID = "Enter your AWS Access Key ID"
+AWS_SECRET_ACCESS_KEY = "Enter your AWS Secret Access Key"
+AWS_REGION = "Enter your default AWS region (e.g., us-east-1)"
+
+[packages.slack]
+src = "dotfiles/slack"
+dest = "~/.config/slack/"
+
+[packages.slack.prompts]
+SLACK_API_TOKEN = "Enter your Slack API token"
+SLACK_WORKSPACE = "Enter your Slack workspace URL"
+```
+
+Package prompts only appear when deploying that specific package.
+
+### Profile-Level Prompts
+
+Environment-specific prompts for different profiles:
+
+```toml
+[profiles.work]
+dependencies = ["aws_cli", "slack", "vpn"]
+
+[profiles.work.prompts]
+WORK_EMAIL = "Enter your work email"
+VPN_PASSWORD = "Enter your VPN password"
+JIRA_TOKEN = "Enter your Jira API token"
+
+[profiles.home]
+dependencies = ["personal_git"]
+
+[profiles.home.prompts]
+PERSONAL_EMAIL = "Enter your personal email"
+GITHUB_TOKEN = "Enter your GitHub personal access token"
+```
+
+Profile prompts only appear when deploying with that profile.
+
+### Prompt Hierarchy
+
+When the same prompt is defined at multiple levels:
+
+```
+Profile Prompts (active profile)  [Highest]
+     ↓
+Package Prompts (deployed packages)
+     ↓
+Config Prompts                    [Lowest]
+```
+
+If a profile defines a prompt, it overrides config-level prompts. Package prompts are merged with config and profile prompts.
+
+### Use Cases
+
+**API Keys & Tokens:**
+```toml
+[prompts]
+GITHUB_TOKEN = "Enter your GitHub personal access token"
+OPENAI_API_KEY = "Enter your OpenAI API key"
+```
+
+**Email Addresses:**
+```toml
+[profiles.work.prompts]
+EMAIL = "Enter your work email"
+
+[profiles.home.prompts]
+EMAIL = "Enter your personal email"
+```
+
+**Machine-Specific Paths:**
+```toml
+[prompts]
+WORKSPACE_DIR = "Enter your workspace directory path"
+PROJECT_ROOT = "Enter your projects root directory"
+```
+
+**Credentials:**
+```toml
+[packages.database.prompts]
+DB_USER = "Enter database username"
+DB_PASSWORD = "Enter database password"
+DB_HOST = "Enter database host"
+```
+
+### Example Workflow
+
+**config.toml:**
+```toml
+[prompts]
+GIT_NAME = "Enter your full name"
+
+[packages.gitconfig]
+src = "dotfiles/gitconfig"
+dest = "~/.gitconfig"
+
+[packages.gitconfig.prompts]
+GIT_EMAIL = "Enter your git email"
+
+[profiles.work.prompts]
+WORK_VPN = "Enter work VPN password"
+```
+
+**First Deploy:**
+```bash
+$ dotr deploy --profile work
+
+Enter your full name
+>>> John Doe
+
+Enter your git email
+>>> john.doe@example.com
+
+Enter work VPN password
+>>> ********
+
+[INFO] Saved prompts to .uservariables.toml
+[INFO] Deploying package 'gitconfig'...
+```
+
+**Subsequent Deploys:**
+```bash
+$ dotr deploy --profile work
+
+[INFO] Using saved values from .uservariables.toml
+[INFO] Deploying package 'gitconfig'...
+```
+
+### Best Practices
+
+1. **Use prompts for secrets** - Keep API keys and passwords out of version control
+2. **Config-level for common values** - Email, name, editor preferences
+3. **Package-level for package-specific** - Database credentials, API keys for specific services
+4. **Profile-level for environments** - Work vs home credentials, different tokens per environment
+5. **Clear prompt messages** - Include examples or expected formats in the prompt text
+6. **Document prompts in README** - Let users know what values they'll need to provide
+7. **Never commit .uservariables.toml** - It's gitignored by default, keep it that way
+8. **Use descriptive variable names** - Makes templates and configs easier to understand
 
 ## Example Configuration
 

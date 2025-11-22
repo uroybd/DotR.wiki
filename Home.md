@@ -104,6 +104,7 @@ dotr deploy
 - [x] Profiles (environment-specific configurations)
 - [x] Diff command (preview changes)
 - [x] Granular copying and backups
+- [x] Interactive prompts (config/package/profile level)
 - [ ] Symlinking config
 
 ## About

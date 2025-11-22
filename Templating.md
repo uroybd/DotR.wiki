@@ -11,6 +11,7 @@ When you deploy dotfiles, DotR automatically detects template syntax and process
 - Package variables from the package's `[packages.name.variables]` section
 - Profile variables from the active profile's `[profiles.name.variables]` section
 - User variables from `.uservariables.toml` (highest precedence)
+- Prompted values (collected interactively and saved to `.uservariables.toml`)
 
 ## Template Syntax
 
@@ -212,15 +213,68 @@ dotr deploy --profile home
 
 The same template produces different outputs based on the active profile!
 
+## Using Prompted Values
+
+Prompts allow you to collect sensitive or machine-specific values interactively. These values are automatically saved and can be used in templates.
+
+**Define prompts:**
+```toml
+[prompts]
+API_KEY = "Enter your API key"
+
+[profiles.work.prompts]
+JIRA_TOKEN = "Enter your Jira API token"
+WORK_EMAIL = "Enter your work email"
+
+[packages.aws.prompts]
+AWS_ACCESS_KEY = "Enter your AWS access key"
+AWS_SECRET_KEY = "Enter your AWS secret key"
+```
+
+**Use in templates:**
+```bash
+# API Configuration
+export API_KEY="{{ API_KEY }}"
+
+# Work-specific (only with --profile work)
+export JIRA_TOKEN="{{ JIRA_TOKEN }}"
+export WORK_EMAIL="{{ WORK_EMAIL }}"
+
+# AWS credentials (only when deploying aws package)
+export AWS_ACCESS_KEY_ID="{{ AWS_ACCESS_KEY }}"
+export AWS_SECRET_ACCESS_KEY="{{ AWS_SECRET_KEY }}"
+```
+
+**First deployment prompts interactively:**
+```bash
+$ dotr deploy --profile work
+
+Enter your API key
+>>> sk_live_123abc...
+
+Enter your Jira API token
+>>> xyz789token...
+
+Enter your work email
+>>> john@company.com
+
+[INFO] Saved prompts to .uservariables.toml
+```
+
+**Values are reused on subsequent runs** - no re-prompting needed!
+
+Prompted values have the same precedence as user variables (highest), so they override all other variable sources.
+
 ## Best Practices
 
 - Use templates for configuration files that change between machines
-- Store sensitive data (API keys, passwords) in `.uservariables.toml`
+- Store sensitive data (API keys, passwords) in `.uservariables.toml` or use prompts
 - Use config variables for shared settings across machines
 - Use package variables for package-specific settings
 - Use profile variables for environment-specific settings (work vs home)
+- Use prompts for interactive collection of secrets and credentials
 - Use user variables to override config or package values for specific machines
-- Test templates after changes with `dotr deploy`
+- Test templates after changes with `dotr deploy` or `dotr diff`
 - Use comments to document template logic
 
 ## Further Reading

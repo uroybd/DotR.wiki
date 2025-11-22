@@ -8,6 +8,7 @@ A profile in DotR consists of:
 
 - **Dependencies**: Specific packages to deploy when using this profile
 - **Variables**: Profile-specific variable values that override other sources
+- **Prompts**: Interactive prompts for environment-specific credentials or values
 - **Target Overrides**: Alternative deployment destinations for packages
 
 Profiles are especially useful when:
@@ -28,12 +29,19 @@ dependencies = ["f_bashrc", "d_nvim", "f_gitconfig"]
 GIT_EMAIL = "work@company.com"
 WORKSPACE = "~/Work"
 
+[profiles.work.prompts]
+VPN_PASSWORD = "Enter your work VPN password"
+JIRA_TOKEN = "Enter your Jira API token"
+
 [profiles.home]
 dependencies = ["f_bashrc", "d_nvim", "d_gaming"]
 
 [profiles.home.variables]
 GIT_EMAIL = "personal@email.com"
 WORKSPACE = "~/Projects"
+
+[profiles.home.prompts]
+GITHUB_TOKEN = "Enter your GitHub personal access token"
 ```
 
 ## Using Profiles
@@ -239,6 +247,167 @@ dependencies = ["gaming"]  # gaming deploys with home profile
 dependencies = ["work_vpn"]  # work_vpn deploys with work profile
 ```
 
+## Profile Prompts
+
+Profile prompts allow you to interactively collect environment-specific values when deploying with a profile. This is perfect for credentials, API keys, or any sensitive data that varies between environments.
+
+### How Profile Prompts Work
+
+1. **Define prompts in profile**: Add a `[profiles.name.prompts]` section
+2. **Deploy with profile**: Run `dotr deploy --profile name`
+3. **Interactive input**: DotR prompts for missing values
+4. **Automatic save**: Values are saved to `.uservariables.toml`
+5. **Reuse on next run**: Saved values are reused - no re-prompting
+
+### Basic Example
+
+```toml
+[profiles.work]
+dependencies = ["f_gitconfig", "f_ssh_config", "d_aws"]
+
+[profiles.work.variables]
+WORKSPACE = "~/Work"
+
+[profiles.work.prompts]
+WORK_EMAIL = "Enter your work email address"
+VPN_PASSWORD = "Enter your work VPN password"
+JIRA_TOKEN = "Enter your Jira API token"
+AWS_PROFILE = "Enter your AWS profile name (e.g., work-prod)"
+
+[profiles.home]
+dependencies = ["f_gitconfig", "f_ssh_config"]
+
+[profiles.home.variables]
+WORKSPACE = "~/Projects"
+
+[profiles.home.prompts]
+PERSONAL_EMAIL = "Enter your personal email address"
+GITHUB_TOKEN = "Enter your GitHub personal access token"
+```
+
+**First deployment:**
+```bash
+$ dotr deploy --profile work
+
+Enter your work email address
+>>> john.doe@company.com
+
+Enter your work VPN password
+>>> ********
+
+Enter your Jira API token
+>>> abcd1234efgh5678
+
+Enter your AWS profile name (e.g., work-prod)
+>>> work-prod
+
+[INFO] Saved prompts to .uservariables.toml
+[INFO] Deploying profile 'work'...
+```
+
+**Subsequent deployments:**
+```bash
+$ dotr deploy --profile work
+
+[INFO] Using saved values from .uservariables.toml
+[INFO] Deploying profile 'work'...
+```
+
+### Use Cases
+
+**Different Credentials per Environment:**
+```toml
+[profiles.work.prompts]
+GIT_EMAIL = "Enter your work email"
+SSH_KEY_PATH = "Enter path to work SSH key"
+JIRA_URL = "Enter Jira URL"
+JIRA_TOKEN = "Enter Jira API token"
+
+[profiles.home.prompts]
+GIT_EMAIL = "Enter your personal email"
+SSH_KEY_PATH = "Enter path to personal SSH key"
+```
+
+**API Keys and Tokens:**
+```toml
+[profiles.production.prompts]
+AWS_ACCESS_KEY = "Enter production AWS access key"
+AWS_SECRET_KEY = "Enter production AWS secret key"
+DATADOG_API_KEY = "Enter Datadog API key"
+
+[profiles.staging.prompts]
+AWS_ACCESS_KEY = "Enter staging AWS access key"
+AWS_SECRET_KEY = "Enter staging AWS secret key"
+```
+
+**Machine-Specific Paths:**
+```toml
+[profiles.laptop.prompts]
+BACKUP_DIR = "Enter backup directory path"
+SYNC_DIR = "Enter sync directory path"
+
+[profiles.desktop.prompts]
+BACKUP_DIR = "Enter backup directory path"
+SYNC_DIR = "Enter sync directory path"
+```
+
+### Prompt Hierarchy
+
+When prompts are defined at multiple levels:
+
+```
+Profile Prompts (active profile)  [Highest]
+     ↓
+Package Prompts (deployed packages)
+     ↓
+Config Prompts                    [Lowest]
+```
+
+Profile prompts override config-level prompts. This allows you to:
+- Define common prompts at config level
+- Override them with environment-specific prompts in profiles
+
+**Example:**
+```toml
+# Config-level prompt (default)
+[prompts]
+EMAIL = "Enter your email address"
+
+# Work profile overrides with work-specific prompt
+[profiles.work.prompts]
+EMAIL = "Enter your work email (@company.com)"
+
+# Home profile overrides with personal prompt
+[profiles.home.prompts]
+EMAIL = "Enter your personal email"
+```
+
+### Using Prompted Values in Templates
+
+Prompted values are available in templates just like regular variables:
+
+**config.toml:**
+```toml
+[profiles.work.prompts]
+JIRA_TOKEN = "Enter your Jira API token"
+JIRA_URL = "Enter your Jira URL"
+```
+
+**Template (dotfiles/f_jira_config):**
+```bash
+export JIRA_URL="{{ JIRA_URL }}"
+export JIRA_TOKEN="{{ JIRA_TOKEN }}"
+```
+
+### Best Practices for Profile Prompts
+
+1. **Use for environment-specific secrets** - Different API keys for work, home, staging, production
+2. **Clear prompt messages** - Include format examples in the prompt text
+3. **Group related prompts** - Keep all work credentials in work profile, home in home profile
+4. **Document expected values** - Add comments or README explaining what each prompt needs
+5. **Combine with variables** - Use variables for non-sensitive, prompts for sensitive data
+6. **Test profile switching** - Ensure prompts work correctly when switching between profiles
+
 ## Complete Examples
 
 ### Work and Home Profiles
@@ -261,6 +430,11 @@ THEME = "gruvbox"
 WORKSPACE = "~/Work"
 SSH_KEY = "~/.ssh/id_ed25519_work"
 
+[profiles.work.prompts]
+VPN_PASSWORD = "Enter your work VPN password"
+JIRA_TOKEN = "Enter your Jira API token"
+CONFLUENCE_TOKEN = "Enter your Confluence API token"
+
 # Home profile
 [profiles.home]
 dependencies = ["f_bashrc", "f_gitconfig", "d_nvim", "d_gaming"]
@@ -271,6 +445,10 @@ GIT_NAME = "John"
 THEME = "dracula"
 WORKSPACE = "~/Projects"
 SSH_KEY = "~/.ssh/id_ed25519"
+
+[profiles.home.prompts]
+GITHUB_TOKEN = "Enter your GitHub personal access token"
+PERSONAL_API_KEY = "Enter your personal API key"
 
 # Packages
 [packages.f_bashrc]
