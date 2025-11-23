@@ -49,17 +49,18 @@ sudo mv dotr /usr/local/bin/
 Usage: dotr [OPTIONS] [COMMAND]
 
 Commands:
-  init        Initialize dotfiles repository
-  import      Import dotfile and update configuration
-  deploy      Deploy dotfiles from repository
-  update      Update dotfiles to repository
-  diff        Show differences between deployed and repository files
-  print-vars  Print all user variables
+  init        Intialize dotfiles repository.
+  import      Import dotfile and update configuration.
+  deploy      Deploy dotfiles from repository.
+  update      Update dotfiles from deployed versions.
+  diff        Show differences between dotfiles.
+  print-vars  Print all user variables.
   help        Print this message or the help of the given subcommand(s)
 
 Options:
-  -w, --working-dir <WORKING_DIR>
+  -w, --working-dir <WORKING_DIR>  
   -h, --help                       Print help
+  -V, --version                    Print version
 ```
 
 ### Quick Examples

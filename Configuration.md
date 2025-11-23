@@ -651,37 +651,62 @@ dotr import ~/.ssh/config --profile work
 **Import Command Options:**
 
 ```bash
-dotr import <PATH> [OPTIONS]
+dotr import <IMPORT_PATH> [OPTIONS]
 
 Arguments:
-  <PATH>  Path to the file or directory to import
+  <IMPORT_PATH>  Path to the file or directory to import
 
 Options:
-  -n, --name <NAME>        Custom package name (without prefix)
-  --profile <PROFILE>      Associate with a specific profile
-  -w, --working-dir <DIR>  Specify working directory
-  -h, --help               Print help
+  -n, --name <NAME>                Custom package name (without prefix)
+  -p, --profile <PROFILE>          Associate with a specific profile
+  -w, --working-dir <WORKING_DIR>  Specify working directory
+  -h, --help                       Print help
 ```
 
-**Deploy, Update, and Diff Command Options:**
+**Deploy Command Options:**
 
 ```bash
 dotr deploy [OPTIONS]
+
+Options:
+  -p, --packages [<PACKAGES>...]   Specify which packages to deploy
+  -P, --profile <PROFILE>          Use a specific profile
+      --ignore-errors              Continue operation even if errors occur
+      --clean                      Remove files in destination not present in source
+  -w, --working-dir <WORKING_DIR>  Specify working directory
+  -h, --help                       Print help
+```
+
+**Update Command Options:**
+
+```bash
 dotr update [OPTIONS]
+
+Options:
+  -p, --packages [<PACKAGES>...]   Specify which packages to update
+  -P, --profile <PROFILE>          Use a specific profile
+      --ignore-errors              Continue operation even if errors occur
+      --clean                      Remove files in destination not present in source
+  -w, --working-dir <WORKING_DIR>  Specify working directory
+  -h, --help                       Print help
+```
+
+**Diff Command Options:**
+
+```bash
 dotr diff [OPTIONS]
 
 Options:
-  -p, --packages <PACKAGES>...  Specify which packages to deploy/update/diff
-  -P, --profile <PROFILE>       Use a specific profile
-  --clean                       Remove files in destination not present in source
-  --ignore-errors               Continue operation even if errors occur
-  -w, --working-dir <DIR>       Specify working directory
-  -h, --help                    Print help
+  -p, --packages [<PACKAGES>...]   Specify which packages to diff
+  -P, --profile <PROFILE>          Use a specific profile
+      --ignore-errors              Continue operation even if errors occur
+  -w, --working-dir <WORKING_DIR>  Specify working directory
+  -h, --help                       Print help
 ```
 
 **Flag Details:**
 
-- **`--clean`**: When enabled, removes any files in the destination that don't exist in the source. This ensures the deployed configuration exactly matches your repository.
+- **`--clean`**: When enabled, removes any files in the destination that don't exist in the source. This ensures the deployed configuration exactly matches your repository. Available for `deploy` and `update` commands.
   
   ```bash
   # Remove extra files in ~/.config/nvim that aren't in your repository
@@ -689,16 +714,27 @@ Options:
   
   # Clean deploy all packages
   dotr deploy --clean
+  
+  # Clean update (backup with cleanup)
+  dotr update --clean
   ```
   
   **Use cases:**
   - Clean up leftover files from previous configurations
   - Ensure deployed configs exactly match repository state
   - Remove old plugin files or deprecated configurations
+  - Remove temporary or generated files that shouldn't persist
+  
+  **How it works:**
+  - For `deploy`: Removes files in deployment destination not present in repository
+  - For `update`: Removes files in repository not present in deployment destination
+  - Respects ignore patterns - ignored files won't be deleted
+  - Skips backup files (`.dotrbak` extension)
+  - Removes empty directories after cleanup
   
   **Warning:** Be careful with `--clean` as it will delete files. Always run `dotr diff` first to preview changes, or back up important data.
 
-- **`--ignore-errors`**: Continues deploying/updating/diffing remaining packages even if one package fails. Useful when you want to deploy as many packages as possible despite errors.
+- **`--ignore-errors`**: Continues deploying/updating/diffing remaining packages even if one package fails. Useful when you want to process as many packages as possible despite errors. Available for `deploy`, `update`, and `diff` commands.
   
   ```bash
   # Deploy all packages, continuing even if some fail
@@ -706,12 +742,16 @@ Options:
   
   # Update with error tolerance
   dotr update --ignore-errors --profile work
+  
+  # Diff all packages, showing errors but continuing
+  dotr diff --ignore-errors
   ```
   
   **Use cases:**
   - Deploying to a new machine where some packages may not be compatible
   - Batch operations where you want to see all errors at once
   - CI/CD pipelines where partial success is acceptable
+  - Testing configurations across multiple packages
   
   At the end of the operation, DotR displays statistics showing how many packages succeeded, failed, or had no changes.
 

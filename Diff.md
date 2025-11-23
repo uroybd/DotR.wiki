@@ -21,13 +21,13 @@ This allows you to:
 dotr diff
 
 # Show differences for specific packages
-dotr diff --packages bashrc,nvim
+dotr diff --packages bashrc nvim
 
 # Show differences with profile variables applied
 dotr diff --profile work
 
 # Combine package and profile filters
-dotr diff --packages nvim,tmux --profile home
+dotr diff --packages nvim tmux --profile home
 
 # Continue even if some packages fail
 dotr diff --ignore-errors
@@ -64,11 +64,11 @@ In this example:
 dotr diff [OPTIONS]
 
 Options:
-  -p, --packages <PACKAGES>    Comma-separated list of packages to diff
-  -P, --profile <PROFILE>      Use profile-specific variables and targets
-  --ignore-errors              Continue diffing remaining packages even if errors occur
-  -w, --working-dir <DIR>      Specify working directory
-  -h, --help                   Print help
+  -p, --packages [<PACKAGES>...]   Specify which packages to diff
+  -P, --profile <PROFILE>          Use a specific profile
+      --ignore-errors              Continue operation even if errors occur
+  -w, --working-dir <WORKING_DIR>  Specify working directory
+  -h, --help                       Print help
 ```
 
 The `--ignore-errors` flag is particularly useful when diffing multiple packages where some may have issues (missing files, permission errors, etc.) but you still want to see the diff for the remaining packages.
@@ -129,10 +129,10 @@ Check specific packages without showing all diffs:
 
 ```bash
 # Only check git and bash configurations
-dotr diff --packages f_gitconfig,f_bashrc
+dotr diff --packages f_gitconfig f_bashrc
 
 # Check editor configurations
-dotr diff --packages d_nvim,f_vimrc
+dotr diff --packages d_nvim f_vimrc
 ```
 
 ## How Diff Works
