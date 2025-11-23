@@ -24,6 +24,7 @@ dest = "~/.bashrc"
 src = "dotfiles/d_nvim"
 dest = "~/.config/nvim"
 dependencies = ["f_vimrc"]
+ignore = ["*.log", "node_modules/", "cache/*"]
 ```
 
 ## Configuration Options
@@ -211,6 +212,24 @@ DotR automatically generates package names based on the file or directory you im
 
 Special characters (`.`, `-`) are replaced with underscores (`_`).
 
+**Custom Package Names:**
+
+You can override the automatic naming by using the `--name` or `-n` flag when importing:
+
+```bash
+# Auto-generated name: d_my_app
+dotr import ~/.config/my-app
+
+# Custom name: d_customname
+dotr import ~/.config/my-app --name customname
+
+# Another example
+dotr import ~/.zshrc --name zsh_config
+# Creates: f_zsh_config instead of f_zshrc
+```
+
+Custom names still get the appropriate prefix (`f_` or `d_`) based on whether the path is a file or directory.
+
 #### Package Properties
 
 - **`src`** (required): Relative path in your dotfiles repository where the configuration is stored
@@ -221,7 +240,69 @@ Special characters (`.`, `-`) are replaced with underscores (`_`).
 - **`post_actions`** (optional): Array of shell commands to run after deploying the package
 - **`variables`** (optional): Table of package-specific variables
 - **`prompts`** (optional): Table of package-specific interactive prompts
+- **`ignore`** (optional): Array of glob patterns for files/directories to ignore during deployment
 - **`targets`** (optional): Table mapping profile names to alternative deployment destinations
+
+#### Ignore Patterns
+
+The `ignore` field allows you to exclude files and directories from deployment using glob patterns. This is useful for excluding temporary files, logs, caches, or platform-specific files.
+
+```toml
+[packages.d_nvim]
+src = "dotfiles/d_nvim"
+dest = "~/.config/nvim"
+
+# Ignore log files, node_modules, and cache directory
+ignore = [
+    "*.log",           # All .log files
+    "*.tmp",           # All .tmp files
+    "node_modules/",   # node_modules directory
+    "cache/*",         # Everything in cache directory
+    ".DS_Store",       # macOS metadata
+    "*.swp",           # Vim swap files
+]
+```
+
+**Glob Pattern Examples:**
+
+- `*.log` - Matches all files ending with `.log`
+- `*.tmp` - Matches all files ending with `.tmp`
+- `node_modules/` - Matches the `node_modules` directory
+- `cache/*` - Matches all files and directories inside `cache`
+- `test_*` - Matches files starting with `test_`
+- `**/*.pyc` - Matches all `.pyc` files in any subdirectory
+- `.DS_Store` - Matches specific filename
+
+**How Ignore Works:**
+
+1. **During deployment**: Ignored files are skipped when copying from repository to destination
+2. **During backup**: Ignored files are skipped when backing up existing configurations
+3. **During diff**: Ignored files are not included in the diff output
+4. **Relative paths**: Patterns are matched against paths relative to the package root
+
+**Common Use Cases:**
+
+```toml
+# IDE/Editor files
+[packages.d_project]
+ignore = [".idea/", ".vscode/", "*.swp", "*.swo", "*~"]
+
+# Build artifacts and dependencies
+[packages.d_webapp]
+ignore = ["node_modules/", "dist/", "build/", "*.pyc", "__pycache__/"]
+
+# Logs and temporary files
+[packages.d_app]
+ignore = ["*.log", "*.tmp", "cache/", "temp/"]
+
+# Platform-specific files
+[packages.d_config]
+ignore = [".DS_Store", "Thumbs.db", "desktop.ini"]
+
+# Sensitive data
+[packages.d_secrets]
+ignore = ["*.key", "*.pem", ".env.local"]
+```
 
 #### Dependencies
 
@@ -470,6 +551,14 @@ src = "dotfiles/d_nvim"
 dest = "~/.config/nvim"
 dependencies = ["f_vimrc"]
 
+# Ignore logs, caches, and plugin lock files
+ignore = [
+    "*.log",
+    ".cache/",
+    "plugin/packer_compiled.lua",
+    "lazy-lock.json"
+]
+
 [packages.f_vimrc]
 src = "dotfiles/f_vimrc"
 dest = "~/.vimrc"
@@ -541,6 +630,119 @@ You can manually edit `config.toml` to:
 
 After making manual changes, ensure your TOML syntax is valid. DotR will validate the configuration on the next command.
 
+### Importing Packages
+
+The `import` command adds existing configuration files or directories to your dotfiles repository:
+
+```bash
+# Basic import
+dotr import ~/.bashrc
+
+# Import a directory
+dotr import ~/.config/nvim
+
+# Import with a custom package name
+dotr import ~/.config/my-complex-app-name --name myapp
+
+# Import for a specific profile
+dotr import ~/.ssh/config --profile work
+```
+
+**Import Command Options:**
+
+```bash
+dotr import <PATH> [OPTIONS]
+
+Arguments:
+  <PATH>  Path to the file or directory to import
+
+Options:
+  -n, --name <NAME>        Custom package name (without prefix)
+  --profile <PROFILE>      Associate with a specific profile
+  -w, --working-dir <DIR>  Specify working directory
+  -h, --help               Print help
+```
+
+**Deploy, Update, and Diff Command Options:**
+
+```bash
+dotr deploy [OPTIONS]
+dotr update [OPTIONS]
+dotr diff [OPTIONS]
+
+Options:
+  -p, --packages <PACKAGES>...  Specify which packages to deploy/update/diff
+  -P, --profile <PROFILE>       Use a specific profile
+  --clean                       Remove files in destination not present in source
+  --ignore-errors               Continue operation even if errors occur
+  -w, --working-dir <DIR>       Specify working directory
+  -h, --help                    Print help
+```
+
+**Flag Details:**
+
+- **`--clean`**: When enabled, removes any files in the destination that don't exist in the source. This ensures the deployed configuration exactly matches your repository.
+  
+  ```bash
+  # Remove extra files in ~/.config/nvim that aren't in your repository
+  dotr deploy -p d_nvim --clean
+  
+  # Clean deploy all packages
+  dotr deploy --clean
+  ```
+  
+  **Use cases:**
+  - Clean up leftover files from previous configurations
+  - Ensure deployed configs exactly match repository state
+  - Remove old plugin files or deprecated configurations
+  
+  **Warning:** Be careful with `--clean` as it will delete files. Always run `dotr diff` first to preview changes, or back up important data.
+
+- **`--ignore-errors`**: Continues deploying/updating/diffing remaining packages even if one package fails. Useful when you want to deploy as many packages as possible despite errors.
+  
+  ```bash
+  # Deploy all packages, continuing even if some fail
+  dotr deploy --ignore-errors
+  
+  # Update with error tolerance
+  dotr update --ignore-errors --profile work
+  ```
+  
+  **Use cases:**
+  - Deploying to a new machine where some packages may not be compatible
+  - Batch operations where you want to see all errors at once
+  - CI/CD pipelines where partial success is acceptable
+  
+  At the end of the operation, DotR displays statistics showing how many packages succeeded, failed, or had no changes.
+
+**How Import Works:**
+
+1. **Creates package entry** in `config.toml` with auto-generated or custom name
+2. **Backs up existing file** if already in repository (with `.dotrbak` extension)
+3. **Copies file to repository** under `dotfiles/` directory
+4. **Adds to profile** if `--profile` is specified
+
+**Naming Examples:**
+
+```bash
+# Auto-generated names
+dotr import ~/.bashrc          # → f_bashrc
+dotr import ~/.config/nvim     # → d_nvim
+dotr import ~/.my-app.conf     # → f_my_app_conf
+
+# Custom names
+dotr import ~/.bashrc --name shell_config        # → f_shell_config
+dotr import ~/.config/nvim --name editor         # → d_editor
+dotr import ~/.my-app.conf --name application    # → f_application
+```
+
+**When to Use Custom Names:**
+
+- **Simplify package names**: `--name editor` instead of auto-generated `d_my_very_long_editor_name`
+- **Organize related configs**: Multiple configs can use meaningful names like `f_work_ssh`, `f_personal_ssh`
+- **Avoid naming conflicts**: If you have multiple similar config files
+- **Better readability**: `d_shell` is clearer than `d_zsh` when you support multiple shells
+
 ### Path Resolution
 
 DotR supports multiple path formats:
@@ -574,13 +776,15 @@ When you initialize a DotR repository, the following structure is created:
 1. **Use config variables** for settings shared across machines (themes, default editors)
 2. **Use package variables** for package-specific settings (plugin managers, themes per app)
 3. **Use profile variables** for environment-specific settings (work vs home emails, paths)
-4. **Use user variables** for machine-specific or sensitive data (API keys, local paths)
-5. **Set up dependencies** for related configurations (shell configs, editor plugins)
-6. **Use actions** for post-deployment setup (installing plugins, reloading services)
-7. **Use profiles** to organize configurations for different environments
-8. **Never commit** `.uservariables.toml` to version control
-9. **Use descriptive names** when manually creating packages
-10. **Document user variables** in your README so you know what to set up on new machines
+4. **Use prompts** for interactive collection of secrets and credentials
+5. **Use user variables** for machine-specific or sensitive data (API keys, local paths)
+6. **Use custom names** when importing to create meaningful, readable package names
+7. **Use ignore patterns** to exclude temporary files, logs, caches, and build artifacts
+8. **Set up dependencies** for related configurations (shell configs, editor plugins)
+9. **Use actions** for post-deployment setup (installing plugins, reloading services)
+10. **Use profiles** to organize configurations for different environments
+11. **Never commit** `.uservariables.toml` to version control
+12. **Document user variables** in your README so you know what to set up on new machines
 
 ## Backup Files
 

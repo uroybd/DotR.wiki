@@ -28,6 +28,9 @@ dotr diff --profile work
 
 # Combine package and profile filters
 dotr diff --packages nvim,tmux --profile home
+
+# Continue even if some packages fail
+dotr diff --ignore-errors
 ```
 
 ## Output Format
@@ -62,10 +65,13 @@ dotr diff [OPTIONS]
 
 Options:
   -p, --packages <PACKAGES>    Comma-separated list of packages to diff
-  --profile <PROFILE>          Use profile-specific variables and targets
+  -P, --profile <PROFILE>      Use profile-specific variables and targets
+  --ignore-errors              Continue diffing remaining packages even if errors occur
   -w, --working-dir <DIR>      Specify working directory
   -h, --help                   Print help
 ```
+
+The `--ignore-errors` flag is particularly useful when diffing multiple packages where some may have issues (missing files, permission errors, etc.) but you still want to see the diff for the remaining packages.
 
 ## Use Cases
 
@@ -134,8 +140,11 @@ dotr diff --packages d_nvim,f_vimrc
 1. **Loads configuration** from `config.toml`
 2. **Applies profile variables** if `--profile` is specified
 3. **Compiles templates** using Tera with all available variables
-4. **Compares files** between repository and deployed locations
-5. **Shows differences** in unified diff format
+4. **Respects ignore patterns** - files matching ignore patterns are excluded
+5. **Compares files** between repository and deployed locations
+6. **Shows differences** in unified diff format
+
+**Note:** Files that match ignore patterns in the package configuration are automatically excluded from the diff output.
 
 ### Template Handling
 

@@ -71,8 +71,20 @@ dotr init
 # Import a dotfile
 dotr import ~/.bashrc
 
+# Import with a custom package name
+dotr import ~/.config/my-app --name myapp
+
+# Ignore patterns can be added in config.toml to exclude files
+# Example: ignore = ["*.log", "cache/", "node_modules/"]
+
 # Deploy all dotfiles
 dotr deploy
+
+# Deploy with clean mode (removes untracked files)
+dotr deploy --clean
+
+# Deploy and continue on errors
+dotr deploy --ignore-errors
 
 # Check differences before deploying
 dotr diff
