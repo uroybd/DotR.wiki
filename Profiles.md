@@ -17,11 +17,38 @@ Profiles are especially useful when:
 - You want different setups for laptop vs desktop
 - You need environment-specific credentials or settings
 
+## Default Profile
+
+DotR automatically creates a `default` profile when you initialize a new repository with `dotr init`. This profile is used when:
+- No `--profile` flag is specified in commands
+- No `DOTR_PROFILE` environment variable is set
+
+The `default` profile behaves like any other profile, but with special characteristics:
+- It's created automatically on `dotr init`
+- It doesn't create target overrides when importing packages
+- It's ideal for packages you want on all machines
+
+**Example:**
+```bash
+# These both use the default profile
+dotr deploy
+dotr import ~/.bashrc
+
+# Equivalent to:
+dotr deploy --profile default
+dotr import ~/.bashrc --profile default
+```
+
 ## Basic Profile Configuration
 
-Profiles are defined in your `config.toml`:
+Profiles are defined in your `config.toml`. A `default` profile is automatically created by `dotr init`:
 
 ```toml
+# The default profile is created automatically
+[profiles.default]
+dependencies = []
+
+# Add custom profiles for different environments
 [profiles.work]
 dependencies = ["f_bashrc", "d_nvim", "f_gitconfig"]
 
@@ -55,18 +82,21 @@ dotr deploy --profile work
 # Deploy all packages in the home profile
 dotr deploy --profile home
 
-# Deploy without a profile (deploys all non-skipped packages)
+# Deploy with the default profile (deploys packages in default profile's dependencies)
 dotr deploy
 
-# Set default profile via environment variable
+# Set environment variable to override which profile is used by default
 export DOTR_PROFILE=work
-dotr deploy  # Uses work profile by default
+dotr deploy  # Uses work profile instead of default
 ```
 
 ### Importing with a Profile
 
 ```bash
-# Import a file associated with a specific profile
+# Import a file to the default profile
+dotr import ~/.bashrc
+
+# Import a file to a specific profile
 dotr import ~/.ssh/config --profile work
 
 # With DOTR_PROFILE environment variable
@@ -94,13 +124,13 @@ dotr print-vars  # Shows variables for work profile
 
 ## Environment Variable
 
-You can set the `DOTR_PROFILE` environment variable to specify a default profile for all commands:
+You can set the `DOTR_PROFILE` environment variable to override which profile is used by default. Without this variable, DotR uses the `default` profile.
 
 ```bash
 # Set in your shell configuration
 export DOTR_PROFILE=work
 
-# All commands now use the work profile by default
+# All commands now use the work profile instead of default
 dotr deploy
 dotr update
 dotr import ~/.config/newfile
@@ -111,7 +141,7 @@ dotr deploy --profile home  # Uses home instead of work
 ```
 
 This is useful when:
-- You primarily use one profile on a machine
+- You primarily use one specific profile on a machine (not the default)
 - You want to avoid typing `--profile` repeatedly
 - You're scripting deployments and want consistency
 
@@ -122,6 +152,7 @@ if [[ "$HOSTNAME" == *"work"* ]]; then
     export DOTR_PROFILE=work
 elif [[ "$HOSTNAME" == *"home"* ]]; then
     export DOTR_PROFILE=home
+# else: uses default profile
 fi
 ```
 
@@ -130,12 +161,19 @@ fi
 Dependencies specify which packages should be deployed when using a profile. This allows selective deployment based on the environment.
 
 ```toml
+# Default profile - packages everyone gets
+[profiles.default]
+dependencies = ["f_bashrc", "f_gitconfig"]
+
+# Work-specific packages
 [profiles.work]
 dependencies = ["f_bashrc", "f_gitconfig", "d_nvim", "f_ssh_config"]
 
+# Home-specific packages
 [profiles.home]
 dependencies = ["f_bashrc", "f_gitconfig", "d_nvim", "d_gaming"]
 
+# Minimal server setup
 [profiles.server]
 dependencies = ["f_bashrc", "f_gitconfig", "d_tmux"]
 ```
@@ -145,6 +183,7 @@ dependencies = ["f_bashrc", "f_gitconfig", "d_tmux"]
 - Dependencies automatically include any package dependencies
 - Unlisted packages won't deploy unless explicitly specified
 - Use `skip = true` on packages to only deploy via profiles
+- When you run `dotr deploy` without `--profile`, the `default` profile is used
 
 ## Profile Variables
 
@@ -419,6 +458,10 @@ banner = true
 EDITOR = "vim"
 SHELL = "bash"
 
+# Default profile - base packages for all machines
+[profiles.default]
+dependencies = ["f_bashrc", "f_gitconfig"]
+
 # Work profile
 [profiles.work]
 dependencies = ["f_bashrc", "f_gitconfig", "d_nvim", "f_ssh_config"]
@@ -628,16 +671,17 @@ Even with `--profile work`, this email will be used instead.
 ## Best Practices
 
 1. **Use descriptive profile names**: `work`, `home`, `laptop`, `server` are clear and memorable
-2. **Keep profile dependencies minimal**: Only include what's needed for that environment
-3. **Use profile variables for credentials**: Different emails, API keys, SSH keys per environment
-4. **Leverage target overrides**: Deploy configs to different paths per environment
-5. **Use skip flag wisely**: Mark environment-specific packages with `skip = true`
-6. **Document profiles**: Add comments explaining what each profile is for
-7. **Test profile switching**: Verify templates render correctly with each profile
-8. **Use profiles with actions**: Different actions for different environments
-9. **Combine with .uservariables.toml**: Machine-specific overrides still work
-10. **Keep base config minimal**: Put environment-specific stuff in profiles
-11. **Use DOTR_PROFILE environment variable**: Set a default profile per machine to avoid repetitive `--profile` flags
+2. **Use the default profile for common packages**: Put packages needed everywhere in the `default` profile
+3. **Keep profile dependencies minimal**: Only include what's needed for that environment
+4. **Use profile variables for credentials**: Different emails, API keys, SSH keys per environment
+5. **Leverage target overrides**: Deploy configs to different paths per environment
+6. **Use skip flag wisely**: Mark environment-specific packages with `skip = true`
+7. **Document profiles**: Add comments explaining what each profile is for
+8. **Test profile switching**: Verify templates render correctly with each profile
+9. **Use profiles with actions**: Different actions for different environments
+10. **Combine with .uservariables.toml**: Machine-specific overrides still work
+11. **Keep base config minimal**: Put environment-specific stuff in profiles
+12. **Use DOTR_PROFILE environment variable**: Set it on machines where you want to use a specific profile instead of `default`
 
 ## Workflow Examples
 
@@ -648,14 +692,14 @@ Even with `--profile work`, this email will be used instead.
 git clone https://github.com/user/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 
-# Initialize
-dotr init
+# Deploy work profile directly
+dotr deploy --profile work
 
-# Set default profile for this machine
+# Or set DOTR_PROFILE to always use work profile on this machine
 echo 'export DOTR_PROFILE=work' >> ~/.bashrc
 source ~/.bashrc
 
-# Deploy work profile
+# Now deploy uses work profile automatically
 dotr deploy  # Uses work profile from DOTR_PROFILE
 ```
 
@@ -778,20 +822,23 @@ fi
 
 ### Profile Inheritance (via dependencies)
 
-While profiles don't inherit directly, you can share packages:
+While profiles don't inherit directly, you can share packages across profiles. The `default` profile is a good place to put common packages:
 
 ```toml
-[profiles.base]
+# Common packages all machines get
+[profiles.default]
 dependencies = ["f_bashrc", "f_gitconfig"]
 
+# Work adds work-specific packages
 [profiles.work]
 dependencies = ["f_bashrc", "f_gitconfig", "work_vpn"]
 
+# Home adds home-specific packages
 [profiles.home]
 dependencies = ["f_bashrc", "f_gitconfig", "gaming"]
 ```
 
-Both work and home include the base packages.
+Note that profiles don't automatically inherit from `default` - you need to explicitly list shared packages in each profile's dependencies.
 
 ## Further Reading
 
