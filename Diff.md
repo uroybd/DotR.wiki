@@ -2,6 +2,8 @@
 
 The `diff` command shows you what changes would be made if you deployed your dotfiles, without actually modifying any files. This is useful for previewing changes, debugging templates, and verifying configurations before deployment.
 
+For previewing operations without making changes, see also: **[Dry Run Mode](#dry-run-mode)**
+
 ## Overview
 
 The diff command provides a line-by-line comparison between:
@@ -296,4 +298,190 @@ If `dotr diff` shows no output:
 - [Configuration Guide](Configuration) - Learn about package configuration
 - [Templating Guide](Templating) - Learn about variable usage in templates
 - [Profiles Guide](Profiles) - Learn about environment-specific configurations
+- [Home](Home) - Return to main documentation
+
+---
+
+# Dry Run Mode
+
+The `--dry-run` flag is available on `deploy` and `update` commands to preview what would happen without actually making any changes to your system.
+
+## Overview
+
+Dry run mode allows you to:
+- **Preview deployments** before making changes
+- **See what files would be updated** without modifying them
+- **Verify actions** without executing them
+- **Test configurations** safely
+
+## Usage
+
+```bash
+# Preview what deploy would do
+dotr deploy --dry-run
+
+# Preview update operations
+dotr update --dry-run
+
+# Combine with other options
+dotr deploy --dry-run --profile work
+dotr deploy --dry-run --packages nvim,bashrc
+dotr update --dry-run --clean
+```
+
+## What Dry Run Does NOT Do
+
+When you use `--dry-run`, DotR will **NOT**:
+- ✗ Create or modify any files
+- ✗ Create backup files (`.dotrbak`)
+- ✗ Execute pre-actions or post-actions
+- ✗ Remove files (even with `--clean` flag)
+- ✗ Create directories
+
+## What Dry Run DOES Show
+
+Dry run mode **WILL**:
+- ✓ Show which files would be deployed/updated
+- ✓ Display file paths and operations
+- ✓ Indicate which actions would run (with "(Dry Run) Would execute action:" prefix)
+- ✓ Show which files would be removed with `--clean`
+- ✓ Apply all filtering (packages, profiles, ignore patterns)
+
+## Examples
+
+### Preview Deployment
+
+```bash
+$ dotr deploy --dry-run
+[INFO] Package 'f_bashrc' deployed
+=> Deployed dotfiles/f_bashrc -> /home/user/.bashrc
+[INFO] Package 'd_nvim' deployed
+=> Deployed init.lua -> /home/user/.config/nvim/init.lua
+=> Deployed plugins.lua -> /home/user/.config/nvim/plugins.lua
+```
+
+In dry run mode, these messages indicate what **would** happen, but no files are actually copied.
+
+### Preview with Actions
+
+```bash
+$ dotr deploy --dry-run --packages d_nvim
+(Dry Run) Would execute action: mkdir -p ~/.local/share/nvim
+[INFO] Package 'd_nvim' deployed
+=> Deployed init.lua -> /home/user/.config/nvim/init.lua
+(Dry Run) Would execute action: nvim --headless +PluginInstall +qall
+```
+
+Actions are shown but not executed.
+
+### Preview Clean Operation
+
+```bash
+$ dotr deploy --dry-run --clean
+[INFO] Package 'f_bashrc' deployed
+=> Deployed dotfiles/f_bashrc -> /home/user/.bashrc
+(Dry Run) Would remove file: /home/user/.bashrc.old
+(Dry Run) Would remove directory: /home/user/.config/old_config
+```
+
+Shows what would be cleaned up without actually removing anything.
+
+### Preview Update
+
+```bash
+$ dotr update --dry-run
+=> Backed up /home/user/.bashrc -> dotfiles/f_bashrc
+[INFO] Package 'f_bashrc' updated
+=> Backed up /home/user/.vimrc -> dotfiles/f_vimrc
+[INFO] Package 'f_vimrc' updated
+```
+
+Shows what would be updated without copying files.
+
+## Dry Run vs Diff
+
+Both commands help you preview changes, but they serve different purposes:
+
+| Feature | `diff` | `deploy --dry-run` / `update --dry-run` |
+|---------|--------|------------------------------------------|
+| Shows file content differences | ✓ | ✗ |
+| Line-by-line comparison | ✓ | ✗ |
+| Shows which files affected | ✓ | ✓ |
+| Previews actions | ✗ | ✓ |
+| Shows clean operations | ✗ | ✓ |
+| Available on deploy | ✗ | ✓ |
+| Available on update | ✗ | ✓ |
+| Shows template compilation | ✓ | ✗ |
+
+**Use `diff`** when you want to see **what changed** in file contents.
+
+**Use `--dry-run`** when you want to see **what operations would execute** without making changes.
+
+## Workflow Examples
+
+### Safe Deployment Workflow
+
+```bash
+# 1. Check file content differences
+dotr diff
+
+# 2. Preview the deployment operations
+dotr deploy --dry-run
+
+# 3. Deploy for real
+dotr deploy
+```
+
+### Testing Configuration Changes
+
+```bash
+# Make changes to your repository
+vim dotfiles/f_bashrc
+
+# Preview changes
+dotr diff --packages f_bashrc
+
+# Preview deployment operations
+dotr deploy --dry-run --packages f_bashrc
+
+# Deploy if satisfied
+dotr deploy --packages f_bashrc
+```
+
+### Profile Testing
+
+```bash
+# Preview what work profile would deploy
+dotr deploy --dry-run --profile work
+
+# Preview what home profile would deploy
+dotr deploy --dry-run --profile home
+
+# Choose one to deploy
+dotr deploy --profile work
+```
+
+### Testing Clean Operations
+
+```bash
+# Preview what would be removed
+dotr deploy --dry-run --clean
+
+# Review the output, then clean for real
+dotr deploy --clean
+```
+
+## Best Practices
+
+1. **Use dry run before first deployment** on a new machine to verify operations
+2. **Test --clean flag** with dry run first to avoid accidentally removing files
+3. **Verify actions** that would execute, especially destructive ones
+4. **Combine with diff** for complete preview (content changes + operations)
+5. **Test profile changes** with dry run before switching environments
+
+## Further Reading
+
+- [Diff Command](#diff-command) - Preview file content changes
+- [Configuration Guide](Configuration) - Learn about package configuration
+- [Actions Guide](Actions) - Learn about pre/post actions
 - [Home](Home) - Return to main documentation

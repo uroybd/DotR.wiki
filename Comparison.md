@@ -20,7 +20,7 @@ A comprehensive comparison of three popular dotfile managers: DotR, Chezmoi, and
 | **Deploy Files** | ✅ `dotr deploy` | ✅ `chezmoi apply` | ✅ `dotter` or `dotter deploy` |
 | **Update/Backup** | ✅ `dotr update` | ✅ `chezmoi add --force` | ❌ Manual (use git) |
 | **Diff Preview** | ✅ `dotr diff` | ✅ `chezmoi diff` | ✅ Automatic with `--verbose` |
-| **Dry Run** | ❌ Not yet | ✅ `chezmoi apply --dry-run` | ✅ `--dry-run` flag |
+| **Dry Run** | ✅ `dotr deploy --dry-run` and `dotr update --dry-run` | ✅ `chezmoi apply --dry-run` | ✅ `--dry-run` flag |
 | **Undo/Rollback** | ⚠️ Manual (`.dotrbak` files) | ✅ Built-in archive | ✅ `dotter undeploy` |
 
 ## Templating

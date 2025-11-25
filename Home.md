@@ -17,6 +17,7 @@ Welcome to the DotR wiki! DotR is a dotfiles manager written in Rust that helps 
 - [Actions](Actions)
 - [Profiles](Profiles)
 - [Diff Command](Diff)
+- [Dry Run Mode](Diff#dry-run-mode)
 - [Project Repository](https://github.com/uroybd/DotR)
 
 ## Installation
@@ -84,11 +85,20 @@ dotr deploy
 # Deploy with clean mode (removes untracked files)
 dotr deploy --clean
 
+# Deploy with dry run (preview without making changes)
+dotr deploy --dry-run
+
 # Deploy and continue on errors
 dotr deploy --ignore-errors
 
 # Check differences before deploying
 dotr diff
+
+# Update dotfiles
+dotr update
+
+# Update with dry run (preview without making changes)
+dotr update --dry-run
 
 # View all variables (including environment variables)
 dotr print-vars
@@ -118,6 +128,7 @@ dotr deploy
 - [x] Diff command (preview changes)
 - [x] Granular copying and backups
 - [x] Interactive prompts (config/package/profile level)
+- [x] Dry run mode (preview deploy/update without changes)
 - [ ] Symlinking config
 
 ## About
