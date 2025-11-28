@@ -8,7 +8,7 @@ A comprehensive comparison of three popular dotfile managers: DotR, Chezmoi, and
 |---------|------|---------|--------|
 | **Language** | Rust | Go | Rust |
 | **License** | MIT | MIT | Unlicense |
-| **Primary Approach** | Copy-based | Copy-based | Symlink or Template |
+| **Primary Approach** | Copy-based (symlinks optional) | Copy-based | Symlink or Template |
 | **Configuration Format** | TOML (`config.toml`) | Command-based + templates | TOML (`.dotter/global.toml` + `local.toml`) |
 | **Maturity** | Pre-alpha (New) | Stable (Mature) | Stable |
 
@@ -54,6 +54,7 @@ A comprehensive comparison of three popular dotfile managers: DotR, Chezmoi, and
 | **Profiles/Contexts** | ✅ First-class profiles | ❌ Via templates/conditionals | ✅ Packages system |
 | **Default Profile** | ✅ Auto-created `default` | N/A | ⚠️ Via default packages |
 | **Profile Switching** | ✅ `--profile work` flag | ⚠️ Different configs or branches | ✅ Edit `local.toml` |
+| **Profile Management** | ✅ `dotr profiles add/list/remove` | ❌ Manual config edit | ⚠️ Manual config edit |
 | **Profile Variables** | ✅ Per-profile variables | ⚠️ Via template conditionals | ✅ Per-package variables |
 | **Profile Dependencies** | ✅ Automatic package selection | ❌ Manual templating | ✅ Package dependencies |
 | **Target Overrides** | ✅ Per-profile destinations | ⚠️ Template-based paths | ✅ Per-package targets |
@@ -66,6 +67,8 @@ A comprehensive comparison of three popular dotfile managers: DotR, Chezmoi, and
 | **Package Concept** | ✅ Explicit packages in config | ❌ Files only | ✅ Packages in config |
 | **Package Dependencies** | ✅ Package depends on package | ❌ N/A | ✅ Package includes |
 | **Selective Deploy** | ✅ `--packages pkg1,pkg2` | ✅ By path/pattern | ✅ Via package selection |
+| **List Packages** | ✅ `dotr packages list` | ✅ `chezmoi managed` | ❌ Not built-in |
+| **Remove Packages** | ✅ `dotr remove` with orphan cleanup | ⚠️ Manual config edit | ⚠️ Manual config edit |
 | **Skip/Ignore Files** | ✅ `skip = true` + `ignore` patterns | ✅ `.chezmoiignore` | ⚠️ Don't list in config |
 | **File Permissions** | ⚠️ Preserved from source | ✅ Encoded in filename | ✅ Configured per file |
 | **Directory Support** | ✅ Full directory copy | ✅ Full directory support | ✅ Full directory support |
@@ -87,9 +90,10 @@ A comprehensive comparison of three popular dotfile managers: DotR, Chezmoi, and
 | Feature | DotR | Chezmoi | Dotter |
 |---------|------|---------|--------|
 | **Copy Files** | ✅ Primary method | ✅ Primary method | ✅ Supported |
-| **Symlinks** | ❌ Not yet (on TODO) | ✅ Supported | ✅ Primary method |
+| **Symlinks** | ✅ Supported (`symlink = true`) | ✅ Supported | ✅ Primary method |
+| **Symlink + Template** | ✅ Templates rendered to `deployed/` | ✅ Supported | ✅ Supported |
 | **Templates** | ✅ Automatic | ✅ Via naming convention | ✅ Via configuration |
-| **Mixed Approach** | ✅ Templates + regular files | ✅ Templates + regular files | ✅ Configure per file |
+| **Mixed Approach** | ✅ Templates + regular files + symlinks | ✅ Templates + regular files | ✅ Configure per file |
 
 ## Workflow & UX
 

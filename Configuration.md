@@ -25,6 +25,7 @@ src = "dotfiles/d_nvim"
 dest = "~/.config/nvim"
 dependencies = ["f_vimrc"]
 ignore = ["*.log", "node_modules/", "cache/*"]
+symlink = false
 ```
 
 ## Configuration Options
@@ -242,6 +243,82 @@ Custom names still get the appropriate prefix (`f_` or `d_`) based on whether th
 - **`prompts`** (optional): Table of package-specific interactive prompts
 - **`ignore`** (optional): Array of glob patterns for files/directories to ignore during deployment
 - **`targets`** (optional): Table mapping profile names to alternative deployment destinations
+- **`symlink`** (optional): If `true`, deploys files to an intermediate location and creates a symlink at the destination (default: `false`)
+
+#### Symlinking
+
+The `symlink` field allows you to deploy files to an intermediate location (`deployed/` directory in your repository) and create symlinks at the destination. This is useful for applications that modify their configuration files at runtime, allowing you to easily track changes.
+
+```toml
+[packages.d_vscode]
+src = "dotfiles/d_vscode"
+dest = "~/.config/Code/User"
+symlink = true
+```
+
+**How Symlink Mode Works:**
+
+1. **Files are deployed to** `deployed/<package_name>` in your repository
+2. **A symlink is created** from the destination to `deployed/<package_name>`
+3. **Templates are rendered** in the `deployed/` location
+4. **Updates capture changes** made by applications to the symlinked files
+
+**Import with Symlink:**
+
+```bash
+# Import a file with symlink mode
+dotr import ~/.config/Code/User --symlink
+
+# The package will have symlink = true in config.toml
+```
+
+**Benefits:**
+
+- **Track runtime changes**: Applications that modify configs are reflected in your repository
+- **Easy updates**: Changes made by apps can be captured with `dotr update`
+- **Clean separation**: Keeps deployed/rendered files separate from source templates
+- **No template re-rendering**: Symlinks point to already-rendered templates
+
+**Example Workflow:**
+
+```bash
+# Import VS Code settings with symlink
+dotr import ~/.config/Code/User --name vscode --symlink
+
+# Deploy creates deployed/d_vscode and symlinks ~/.config/Code/User -> deployed/d_vscode
+dotr deploy -p d_vscode
+
+# VS Code modifies settings
+code  # Make changes in VS Code
+
+# Update captures the changes back to your repository
+dotr update -p d_vscode
+```
+
+**Use Cases:**
+
+```toml
+# VS Code - captures extension changes, keybindings
+[packages.d_vscode]
+src = "dotfiles/d_vscode"
+dest = "~/.config/Code/User"
+symlink = true
+
+# Applications that auto-update configs
+[packages.d_app]
+src = "dotfiles/d_app"
+dest = "~/.config/app"
+symlink = true
+ignore = ["cache/", "*.log"]  # Still works with symlinks
+```
+
+**Notes:**
+
+- The `deployed/` directory should be added to `.gitignore` (rendered templates, not sources)
+- Symlinks work best with applications that modify their own configs
+- Templates are still supported - they're rendered once during deployment
+- Use `--dry-run` to preview symlink creation without making changes
+- Symlinks are only created on Unix-like systems (macOS, Linux)
 
 #### Ignore Patterns
 
@@ -657,6 +734,7 @@ Arguments:
   <IMPORT_PATH>  Path to the file or directory to import
 
 Options:
+  -s, --symlink                    Import with symlink mode enabled
   -n, --name <NAME>                Custom package name (without prefix)
   -p, --profile <PROFILE>          Associate with a specific profile
   -w, --working-dir <WORKING_DIR>  Specify working directory
@@ -754,6 +832,166 @@ Options:
   - Testing configurations across multiple packages
   
   At the end of the operation, DotR displays statistics showing how many packages succeeded, failed, or had no changes.
+
+### Package Management Commands
+
+**List Packages:**
+
+View all managed packages in your configuration.
+
+```bash
+# List all packages
+dotr packages list
+
+# List with verbose output (shows src, dest, dependencies)
+dotr packages list --verbose
+
+# List packages for a specific profile
+dotr packages list --profile work
+```
+
+**Package Subcommands:**
+
+The `packages` command provides a convenient way to manage packages with a consistent interface:
+
+```bash
+# All package operations can be done through the packages command
+dotr packages import ~/.config/app
+dotr packages deploy -p d_nvim
+dotr packages update -p d_nvim
+dotr packages diff -p d_nvim
+dotr packages remove d_nvim
+```
+
+These are equivalent to the top-level commands (`dotr import`, `dotr deploy`, etc.) but provide better organization and discoverability.
+
+**Remove Packages:**
+
+Remove packages from your configuration and optionally clean up orphaned packages.
+
+```bash
+# Remove a single package
+dotr remove f_bashrc
+
+# Remove multiple packages
+dotr remove f_bashrc d_nvim f_gitconfig
+
+# Remove with force (skip confirmation)
+dotr remove f_bashrc --force
+
+# Remove and clean up orphaned packages (packages no longer in any profile)
+dotr remove f_bashrc --remove-orphans
+
+# Preview removal without making changes
+dotr remove f_bashrc --dry-run
+
+# Remove for a specific profile
+dotr remove f_bashrc --profile work
+```
+
+**Remove Options:**
+
+- **`--force`**: Skip confirmation prompts
+- **`--remove-orphans`**: Also remove packages that are no longer referenced by any profile
+- **`--dry-run`**: Preview what would be removed without making changes
+- **`--profile`**: Remove from a specific profile's dependencies
+
+**How Remove Works:**
+
+1. **Removes package entry** from `config.toml`
+2. **Removes from profile dependencies** (if `--profile` is specified)
+3. **Optionally removes orphaned packages** (if `--remove-orphans` is specified)
+4. **Does NOT delete files** from repository or deployment locations (manual cleanup required)
+
+**Example Workflow:**
+
+```bash
+# Preview what will be removed
+dotr remove d_old_config --dry-run
+
+# Remove the package
+dotr remove d_old_config
+
+# Check for orphaned packages
+dotr packages list
+
+# Remove multiple packages and clean up orphans
+dotr remove d_config1 d_config2 --remove-orphans
+```
+
+### Profile Management Commands
+
+**List Profiles:**
+
+View all configured profiles.
+
+```bash
+# List all profiles
+dotr profiles list
+
+# List with verbose output (shows dependencies and variables)
+dotr profiles list --verbose
+```
+
+**Add Profiles:**
+
+Create new profiles for different environments.
+
+```bash
+# Add a new profile
+dotr profiles add staging
+
+# Add and set as current profile (uses DOTR_PROFILE environment variable)
+dotr profiles add production --set-as-current
+
+# After adding, edit config.toml to configure dependencies and variables
+```
+
+**Remove Profiles:**
+
+Remove profiles from your configuration.
+
+```bash
+# Remove a profile
+dotr profiles remove staging
+
+# Remove and clean up orphaned packages
+dotr profiles remove staging --remove-orphans
+
+# Preview removal without making changes
+dotr profiles remove staging --dry-run
+```
+
+**Profile Management Options:**
+
+- **`--set-as-current`** (add): Sets the new profile as the current profile for the session
+- **`--remove-orphans`** (remove): Also removes packages no longer referenced by any profile
+- **`--dry-run`** (remove): Preview what would be removed without making changes
+
+**How Profile Management Works:**
+
+1. **Add**: Creates a new profile entry in `config.toml` with empty dependencies
+2. **Remove**: Removes profile entry and optionally cleans up orphaned packages
+3. **List**: Shows all profiles with optional details about dependencies and variables
+
+**Example Workflow:**
+
+```bash
+# Create a new staging environment
+dotr profiles add staging
+
+# Edit config.toml to add dependencies and variables
+# [profiles.staging]
+# dependencies = ["f_bashrc", "d_nvim"]
+# [profiles.staging.variables]
+# ENV = "staging"
+
+# Deploy with the new profile
+dotr deploy --profile staging
+
+# Later, remove the profile
+dotr profiles remove staging --remove-orphans
+```
 
 **How Import Works:**
 

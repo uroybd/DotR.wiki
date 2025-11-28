@@ -60,7 +60,10 @@ Commands:
   deploy      Deploy dotfiles from repository.
   update      Update dotfiles from deployed versions.
   diff        Show differences between dotfiles.
+  remove      Remove a managed package.
   print-vars  Print all user variables.
+  packages    List all managed packages.
+  profiles    Manage profiles (add, list, remove).
   help        Print this message or the help of the given subcommand(s)
 
 Options:
@@ -80,6 +83,9 @@ dotr import ~/.bashrc
 
 # Import with a custom package name
 dotr import ~/.config/my-app --name myapp
+
+# Import with symlink (creates symlink from destination to deployed location)
+dotr import ~/.config/my-app --symlink
 
 # Ignore patterns can be added in config.toml to exclude files
 # Example: ignore = ["*.log", "cache/", "node_modules/"]
@@ -111,6 +117,18 @@ dotr print-vars
 # Deploy specific packages
 dotr deploy -p f_bashrc d_nvim
 
+# List all packages
+dotr packages list
+
+# List packages with verbose output
+dotr packages list --verbose
+
+# Remove a package
+dotr remove f_bashrc
+
+# Remove with cleanup (also removes orphaned packages)
+dotr remove f_bashrc --remove-orphans
+
 # Deploy with a profile
 dotr deploy --profile work
 
@@ -120,6 +138,12 @@ dotr diff --profile work
 # Or set a default profile via environment variable
 export DOTR_PROFILE=work
 dotr deploy
+
+# Manage profiles
+dotr profiles list
+dotr profiles add staging
+dotr profiles add production --set-as-current
+dotr profiles remove staging
 ```
 
 ## Features & Roadmap
@@ -134,7 +158,9 @@ dotr deploy
 - [x] Granular copying and backups
 - [x] Interactive prompts (config/package/profile level)
 - [x] Dry run mode (preview deploy/update without changes)
-- [ ] Symlinking config
+- [x] Symlinking config (deploy files to intermediate location, symlink to destination)
+- [x] Package management (list, remove packages)
+- [x] Profile management (add, list, remove profiles)
 
 ## About
 
